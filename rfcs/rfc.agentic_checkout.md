@@ -127,7 +127,7 @@ Where `type` ∈ `invalid_request | processing_error | service_unavailable`. `pa
 
 - `id` (string)
 - `capabilities.payment.handlers` (array of **PaymentHandler** objects with handler config, PSP, and requirements)
-- `status`: `not_ready_for_payment | ready_for_payment | completed | canceled | in_progress`
+- `status`: `not_ready_for_payment | ready_for_payment | authentication_required | completed | canceled | in_progress`
 - `currency` (ISO 4217, e.g., `usd`)
 - `line_items[]` with `base_amount`, `discount`, `subtotal`, `tax`, `total` (all **integers**)
 - `fulfillment_details` (with `name`, `phone`, `email`, and nested `address`)
@@ -194,8 +194,17 @@ If a client calls `POST .../complete` while `session.status` is `authentication_
 - `param` is **REQUIRED** in both `409` bodies, with the value given above for its `code`.
 - After either `409`, the agent **MUST** send the re-approved `complete` with a new `Idempotency-Key`: the stored `409` is bound to the old key, and the same key with a new body is `422 idempotency_conflict` (§6.2).
 - A `409 session_changed` or `409 purchase_changed` **MUST NOT** charge, and **MUST NOT** consume or extend the delegated token: a re-approval runs on the original token's `expires_at`, and past it a new token has to be issued.
-- An authentication step is not a change to the approved state. When `complete` needs issuer authentication, the seller **MUST** signal it by moving the session to `authentication_required` (§4.4), not with a decline such as `payment_declined`, and the `expected_revision` and `approved_purchase` sent with the first `complete` stay valid for the `complete` that carries `authentication_result`. A decline tells the agent the buyer has to act again; the hold tells it to authenticate and retry the same approval.
 - Retries, recorded outcomes and retention of the approved snapshot are in §6.9.
+
+**Authentication step**
+
+- An authentication step is not a change to the approved state. When `complete` needs issuer authentication and the seller can return `authentication_metadata`, the seller **MUST** signal it by moving the session to `authentication_required` (§4.4), not with a decline such as `payment_declined`, and the `expected_revision` and `approved_purchase` sent with the first `complete` stay valid for the `complete` that carries `authentication_result`. A decline tells the agent the buyer has to act again; the hold tells it to authenticate and retry the same approval.
+- When the seller cannot return `authentication_metadata` (for example, its processor reports the challenge only as a decline code), the agent has nothing to authenticate with: the seller **MUST NOT** move the session to `authentication_required`, and declines instead.
+- The hold does not extend the approval. It ends at the delegated token's `expires_at`, or earlier at the expiry of any mandate the approval rests on; past that, the `complete` with `authentication_result` is refused as for an expired token, without charging, and the buyer approves again.
+- `authentication_result` authenticates the credential of the first `complete`. The `complete` that carries it **MUST** use the same `payment_data.instrument.credential`; the seller **MUST** refuse a different one with a 4XX `invalid_request` error, `param: "$.payment_data.instrument.credential"`, and **MUST NOT** charge.
+- While the session is held, a `complete` without `authentication_result` gets `requires_3ds` (§4.4) whatever else it carries, and **MUST NOT** create an order.
+- An `update` that changes a buyer-visible part of the session ends the hold: the session leaves `authentication_required`, `revision` changes, and a `complete` carrying the earlier approval gets `409 session_changed`. An `update` that leaves the session as it was keeps the hold.
+- If the issuer asks for authentication again after an `authentication_result`, the seller **SHOULD** decline rather than return `authentication_required` a second time for the same approval, so the flow cannot loop.
 
 ### 4.5 Cancel Session
 
@@ -381,7 +390,7 @@ Applies when the request carries `expected_revision` or `approved_purchase` (§4
 
 - `currency` is ISO‑4217 (lowercase recommended, e.g., `usd`).
 - All monetary amounts are **integers** (minor units).
-- `status` ∈ `not_ready_for_payment | ready_for_payment | completed | canceled | in_progress`.
+- `status` ∈ `not_ready_for_payment | ready_for_payment | authentication_required | completed | canceled | in_progress`.
 - At least one `Total` with `type: "total"` **SHOULD** be present when calculable.
 - `selected_fulfillment_options[].option_id` **MUST** match an element of `fulfillment_options` when set.
 - `messages[].param` **SHOULD** be an RFC 9535 JSONPath when applicable.

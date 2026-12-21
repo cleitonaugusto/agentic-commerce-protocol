@@ -1,5 +1,5 @@
 {
-  "description": "Conformance cases for completion against the approved session (SEP #325). Non-normative. Amounts are integer minor units; a session's total is line items + fulfillment + tax. Cases 1 to 5 use one line item, so line_items_hash is SHA-256 over [[\"cap\",1,3000]], where 3000 is the line item's totals[type=total].amount. T is the delegated token's expires_at; at is the time by the committing party's clock (the PSP, for the token); seller_clock_offset_s is how far the seller's clock is from it. psp_called is asserted only where the seller's own check is the normative one or a recorded outcome is returned; where the PSP decides, the cases assert what was charged. first is an earlier completion attempt with the same key. Cases marked status proposed have not yet been run against a store; the others have been run against at least one store. Cases 6a and 6b use two line items, one id with a non-ASCII character and a '/', to pin the RFC 8785 (JCS) serialization of the hash input. Cases 7a and 7b pin that revision does not change on an unchanged resend or on the move to authentication_required.",
+  "description": "Conformance cases for completion against the approved session (SEP #325). Non-normative. Amounts are integer minor units; a session's total is line items + fulfillment + tax. Cases 1 to 5 use one line item, so line_items_hash is SHA-256 over [[\"cap\",1,3000]], where 3000 is the line item's totals[type=total].amount. T is the delegated token's expires_at; at is the time by the committing party's clock (the PSP, for the token); seller_clock_offset_s is how far the seller's clock is from it. psp_called is asserted only where the seller's own check is the normative one or a recorded outcome is returned; where the PSP decides, the cases assert what was charged. first is an earlier completion attempt with the same key. Cases marked status proposed have not yet been run against a store; the others have been run against at least one store. Cases 6a and 6b use two line items, one id with a non-ASCII character and a '/', to pin the RFC 8785 (JCS) serialization of the hash input. Cases 7a and 7b pin that revision does not change on an unchanged resend or on the move to authentication_required. In cases 7d to 7i, credential is payment_data.instrument.credential.token, and first is the complete that put the session on hold, sent with its own key.",
   "line_items_hash_input": [
     [
       "cap",
@@ -40,7 +40,6 @@
     },
     {
       "id": "1b-tax-added-after-approval",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -723,7 +722,6 @@
     },
     {
       "id": "5f-same-total-without-expected-revision",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -843,7 +841,6 @@
     },
     {
       "id": "7a-unchanged-fulfillment-resend",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -897,7 +894,6 @@
     },
     {
       "id": "7b-3ds-second-complete",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -941,7 +937,6 @@
     },
     {
       "id": "7c-3ds-signalled-as-hold-not-decline",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -972,6 +967,283 @@
         "charged_total": 0,
         "not": "a decline (payment_declined or similar)",
         "note": "the authentication step is not a change to the approved state (§4.4.1): the seller holds the session in authentication_required instead of declining, so the agent can authenticate and send the same approval again, as in 7b; a decline would send the buyer back to approve a session that never changed"
+      }
+    },
+    {
+      "id": "7d-3ds-no-metadata-is-a-decline",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "issuer": "requires authentication; the processor returns only a decline code, no authentication_metadata",
+      "complete": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        }
+      },
+      "expect": {
+        "status": "decline (payment_declined or similar)",
+        "session_status_not": "authentication_required",
+        "charged_total": 0,
+        "note": "without authentication_metadata the agent cannot authenticate, so the seller does not hold the session (§4.4.1); a response with authentication_metadata null would also fail the schema"
+      }
+    },
+    {
+      "id": "7e-3ds-different-credential-refused",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_B",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": "4xx",
+        "type": "invalid_request",
+        "param": "$.payment_data.instrument.credential",
+        "psp_called": false,
+        "charged_total": 0,
+        "note": "authentication_result authenticates spt_A; charging spt_B with it is refused (§4.4.1)"
+      }
+    },
+    {
+      "id": "7f-3ds-hold-ends-at-token-expiry",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1",
+        "token_expires_at": "T"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "at": "after T",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": "refused as for an expired token",
+        "charged_total": 0,
+        "note": "the hold does not extend the approval or the token (§4.4.1); the buyer approves again"
+      }
+    },
+    {
+      "id": "7g-3ds-complete-without-result-while-held",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "payment_data": "absent"
+      },
+      "expect": {
+        "status": "4xx",
+        "type": "invalid_request",
+        "code": "requires_3ds",
+        "param": "$.authentication_result",
+        "charged_total": 0,
+        "orders_created": 0,
+        "note": "while held, a complete without authentication_result is refused whatever else it carries, and no unpaid order is created beside the hold (§4.4, §4.4.1)"
+      }
+    },
+    {
+      "id": "7h-3ds-update-during-hold-ends-it",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "update": {
+        "change": "selected fulfillment option 490 -> 990",
+        "revision_after": "rev_2",
+        "session_status_after": "not authentication_required"
+      },
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": 409,
+        "code": "session_changed",
+        "param": "$.expected_revision",
+        "psp_called": false,
+        "charged_total": 0,
+        "note": "a buyer-visible update ends the hold and changes revision, so the held approval cannot charge the changed session (§4.4.1)"
+      }
+    },
+    {
+      "id": "7i-3ds-second-challenge-declined",
+      "status": "proposed",
+      "session": {
+        "revision": "rev_1",
+        "line_items": [
+          [
+            "cap",
+            1,
+            3000
+          ]
+        ],
+        "fulfillment": 490,
+        "tax": 0,
+        "total": 3490
+      },
+      "first": {
+        "idempotency_key": "K1",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "result": "200 authentication_required",
+        "revision_after": "rev_1"
+      },
+      "issuer": "asks for authentication again after the authentication_result",
+      "complete": {
+        "idempotency_key": "K2",
+        "expected_revision": "rev_1",
+        "approved_purchase": {
+          "amount": 3490,
+          "currency": "usd",
+          "line_items_hash": "ebad893fef0800e76ca809a7fad2ef14f37aba1ab54876d1efbcda88e4fe0cba"
+        },
+        "credential": "spt_A",
+        "authentication_result": "provided"
+      },
+      "expect": {
+        "status": "decline",
+        "session_status_not": "authentication_required",
+        "charged_total": 0,
+        "level": "SHOULD",
+        "note": "a second challenge for the same approval is declined, so the flow cannot loop (§4.4.1)"
       }
     }
   ]
