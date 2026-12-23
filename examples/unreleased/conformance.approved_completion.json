@@ -981,7 +981,6 @@
     },
     {
       "id": "7d-3ds-no-metadata-is-a-decline",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -1014,7 +1013,6 @@
     },
     {
       "id": "7e-3ds-different-credential-refused",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -1062,7 +1060,6 @@
     },
     {
       "id": "7f-3ds-hold-ends-at-token-expiry",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -1109,7 +1106,6 @@
     },
     {
       "id": "7g-3ds-complete-without-result-while-held",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -1157,7 +1153,6 @@
     },
     {
       "id": "7h-3ds-update-during-hold-ends-it",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -1210,7 +1205,6 @@
     },
     {
       "id": "7i-3ds-second-challenge-declined",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
@@ -1258,7 +1252,6 @@
     },
     {
       "id": "8a-refusal-is-recorded",
-      "status": "proposed",
       "session": {
         "revision": "rev_1",
         "line_items": [
