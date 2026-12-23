@@ -384,6 +384,7 @@ Applies when the request carries `expected_revision` or `approved_purchase` (§4
 - **Authentication:** `Authorization: Bearer <token>` **REQUIRED**.
 - **Integrity & Freshness:** `Signature` over canonical JSON and `Timestamp` **SHOULD** be verified with a bounded clock‑skew window.
 - **PCI/PII:** Do not log full PAN/CVC; redact addresses as required by policy. TLS 1.3 **MUST** be used.
+- **Approved-purchase digest:** `line_items_hash` is unsalted. Over a small catalog, anyone who holds it can test candidate baskets and learn what was bought. The seller and the agent **SHOULD** share the digest, the approved snapshot and the refusal records only with the parties to a dispute.
 - **Webhooks:** Verify HMAC (`Merchant-Signature`) on webhook calls (see separate Webhooks RFC/OAS).
 
 ---
