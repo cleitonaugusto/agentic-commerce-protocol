@@ -14,7 +14,7 @@
 - **RFC**: new §4.4.1 and §6.9 (`revision` does not change on a no-op write or on the move to `authentication_required`, and the approval survives the authentication step, which is signalled as a hold, not a decline, only when `authentication_metadata` can be returned, ends at the token's expiry, binds the credential, and is ended by a buyer-visible update; recorded `409`s of both codes are replayed; consent evidence held agent-side is informative; refusals are retained with both the approved and the recomputed values, and for `session_changed` both revisions, and response signatures are left to a separate SEP; §7 notes that the unsalted digest can reveal the basket and limits who receives it); §6.4 note (a new `Idempotency-Key` after either 409); conformance checklist line
 - **RFC §4.1, §8**: `authentication_required` added to the status lists, matching §4.4 and the schema
 - **MCP binding**: `data` carries `ApprovalConflictError` for the two conflict codes and validates against `CompleteConflictError`
-- **Conformance cases**: `examples/unreleased/conformance.approved_completion.json` (7a and 7b cover an unchanged resend and the second 3DS `complete`; 7c, that the 3DS step is signalled as a hold, not a decline; 7d-7i, the edges of that hold; 8a, the refusal record)
+- **Conformance cases**: `examples/unreleased/conformance.approved_completion.json` (7a and 7b cover an unchanged resend and the second 3DS `complete`; 7c, that the 3DS step is signalled as a hold, not a decline; 7d-7j, the edges of that hold and what follows it; 8a, the refusal record)
 
 ### Benefits
 
